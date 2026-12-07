@@ -53,8 +53,6 @@ The inference work focused on three complementary concerns: memory-efficient pro
 
 The notebooks use Kaggle/Colab GPU environments. Configure the image and mask paths for a paired microscopy dataset and install the relevant dependencies: PyTorch, torchvision, Transformers, OpenCV, scikit-learn and notebook-specific packages. Super-resolution uses the upstream Swin2SR implementation and weights.
 
-The public repository contains the research notebooks and report. The research outcomes above cover the broader internship, including GPU optimization and serving; the full experimental environment is not distributed here.
-
 ## Technology
 
 Python · PyTorch · Swin2SR · SegFormer · OpenCV · C++/CUDA · Mixed Precision · NVIDIA Triton Inference Server
