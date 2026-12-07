@@ -85,7 +85,7 @@ These measurements address distinct serving constraints: throughput determines p
 | p95 latency reduction | **57%** |
 | GPU memory reduction | **43%** |
 
-The image-level validation experiment used 375 batches; its saved results are available in the [SegFormer notebook](segformer_code_withresults.ipynb). Image-level validation and independently held-out specimen evaluation are distinct experimental settings.
+The image-level validation experiment used 375 batches; its saved results are available in the [SegFormer notebook](notebooks/05_segformer.ipynb). Image-level validation and independently held-out specimen evaluation are distinct experimental settings.
 
 ### Relative inference performance
 
@@ -101,12 +101,12 @@ Normalized to a baseline of 1.0 for each metric:
 
 | Component | Research artifact | Focus |
 | --- | --- | --- |
-| Super-resolution | [Swin2SR](swin2sr_resolution_savebmp.ipynb) | Patch extraction, 4× upscaling and stitching |
-| Transformer segmentation | [SegFormer-B2](segformer_code_withresults.ipynb) | Training, validation and inference |
-| CNN baseline | [U-Net](coal_segmentation_unet.ipynb) | Convolutional segmentation |
-| Transfer learning | [ResNet-34 U-Net](coalsegmentationbackboneresnet34%20(4).ipynb) | Pretrained encoder |
-| Classical baseline | [OpenCV](mineral_segementation%20(1).ipynb) | Thresholding, morphology and contour analysis |
-| Research methodology | [Research report](Report%20(2)%20(2).pdf) | Classical image-processing approach |
+| Super-resolution | [Swin2SR](notebooks/04_swin2sr_super_resolution.ipynb) | Patch extraction, 4× upscaling and stitching |
+| Transformer segmentation | [SegFormer-B2](notebooks/05_segformer.ipynb) | Training, validation and inference |
+| CNN baseline | [U-Net](notebooks/01_unet_baseline.ipynb) | Convolutional segmentation |
+| Transfer learning | [ResNet-34 U-Net](notebooks/02_resnet34_unet.ipynb) | Pretrained encoder |
+| Classical baseline | [OpenCV](notebooks/03_opencv_baseline.ipynb) | Thresholding, morphology and contour analysis |
+| Research methodology | [Research report](docs/mineral-segmentation-report.pdf) | Classical image-processing approach |
 
 ## Running the notebooks
 
