@@ -10,3 +10,5 @@ outputs/
 logs/
 *.pth
 *.pt
+*.onnx
+*.onnx.data

@@ -131,6 +131,19 @@ python -m pip install -e '.[inference]'
 python -m mineralvision.benchmark /path/to/checkpoint --device cuda --precision fp16
 ```
 
+## GPU inference and model serving
+
+Run native-resolution tiled segmentation with CUDA mixed precision using a trained two-class Hugging Face SegFormer checkpoint:
+
+```bash
+python -m pip install -e '.[inference]'
+python -m mineralvision.inference checkpoints/segformer input.png outputs/mask.png --device cuda --precision fp16
+```
+
+The inference module transfers one context tile at a time and crops the halo before stitching class IDs on the CPU. Tile-local attention can differ from full-image attention.
+
+For ONNX export, dynamic batching, concurrent Triton instances and client-side performance measurements, see the [serving guide](serving/README.md).
+
 ## Running the notebooks
 
 Use a GPU-enabled Kaggle or Colab environment. Configure paired microscopy image and mask paths, install the notebook-specific dependencies, and run the cells in order. The super-resolution workflow uses the upstream Swin2SR implementation and model weights.
