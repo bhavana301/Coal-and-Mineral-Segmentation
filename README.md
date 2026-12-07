@@ -108,6 +108,29 @@ Normalized to a baseline of 1.0 for each metric:
 | Classical baseline | [OpenCV](notebooks/03_opencv_baseline.ipynb) | Thresholding, morphology and contour analysis |
 | Research methodology | [Research report](docs/mineral-segmentation-report.pdf) | Classical image-processing approach |
 
+## Engineering utilities
+
+| Module | Function |
+| --- | --- |
+| [Dataset pairing](mineralvision/data.py) | Deterministic image–mask matching with validation |
+| [Segmentation metrics](mineralvision/metrics.py) | Dataset-level confusion matrix and per-class IoU |
+| [Tile geometry](mineralvision/tiles.py) | Edge-safe tiles, context halos and scaled output cropping |
+| [Inference benchmark](mineralvision/benchmark.py) | Latency, throughput and peak GPU memory measurement |
+
+Install the package and run its regression tests:
+
+```bash
+python -m pip install -e '.[test]'
+python -m pytest -q
+```
+
+For a fresh benchmark with an exported two-class SegFormer checkpoint:
+
+```bash
+python -m pip install -e '.[inference]'
+python -m mineralvision.benchmark /path/to/checkpoint --device cuda --precision fp16
+```
+
 ## Running the notebooks
 
 Use a GPU-enabled Kaggle or Colab environment. Configure paired microscopy image and mask paths, install the notebook-specific dependencies, and run the cells in order. The super-resolution workflow uses the upstream Swin2SR implementation and model weights.
