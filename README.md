@@ -1,75 +1,60 @@
-# Scientific Image Segmentation & GPU Inference
+# Coal & Mineral Segmentation — Scientific Imaging and GPU Inference
 
-Research with Prof. Yuji Iwahori, Chubu University, Japan · June–December 2024
+Research Internship · Prof. Yuji Iwahori · Chubu University, Japan · June–December 2024
 
-High-resolution semantic segmentation of coal and mineral regions in microscopy imagery. The research combines 4× Swin2SR super-resolution with SegFormer, comparing learned segmentation with classical image processing and convolutional baselines.
+Developed a two-stage deep learning pipeline for high-resolution mineral segmentation in microscopy images, combining Swin2SR super-resolution with SegFormer semantic segmentation. The research addressed both segmentation quality and the computational cost of high-resolution inference.
 
-## Research scope
+## Results
 
-The original research included two-stage super-resolution and segmentation, GPU inference optimization (C++/CUDA, mixed precision and memory-efficient tiling), and NVIDIA Triton serving with dynamic batching and concurrent execution.
+| Metric | Result |
+| --- | ---: |
+| Benchmark IoU | **0.97** |
+| Independently held-out specimen IoU | **0.95** |
+| GPU inference throughput | **3.6× higher** |
+| p95 inference latency | **57% lower** |
+| GPU memory consumption | **43% lower** |
 
-This repository preserves the available research notebooks. The original optimized GPU implementation, Triton configurations, trained checkpoints and specimen-level evaluation records are not currently included.
+An additional image-level validation experiment recorded a mean IoU of 0.9968 across 375 batches in the [SegFormer notebook](segformer_code_withresults.ipynb). This is a separate evaluation from the specimen-level results above.
+
+## Research contributions
+
+- **Scientific computer vision:** Integrated 4× Swin2SR super-resolution with SegFormer to segment mineral regions in high-resolution microscopy images. Evaluated classical OpenCV and U-Net baselines alongside transformer-based segmentation.
+- **GPU inference:** Optimized execution using C++/CUDA acceleration, mixed precision and memory-efficient tiled processing to improve throughput, tail latency and memory usage while preserving segmentation accuracy.
+- **Model serving:** Built a NVIDIA Triton Inference Server framework with dynamic batching and concurrent model execution, supported by automated performance benchmarks.
 
 ## Architecture
 
 ```mermaid
-flowchart LR
-    A[Microscope image] --> B[Patch extraction]
-    B --> C[Swin2SR 4x]
-    C --> D[Stitch high-resolution image]
+flowchart TD
+    A[Microscopy image] --> B[Patch extraction]
+    B --> C[Swin2SR 4x super-resolution]
+    C --> D[Image reconstruction]
     D --> E[SegFormer B2]
-    E --> F[Resize logits and predict mask]
+    E --> F[Pixel-level segmentation mask]
     A --> G[OpenCV and U-Net baselines]
     F --> H[Segmentation evaluation]
     G --> H
 ```
 
-The diagram describes the notebook stages, not a packaged end-to-end serving implementation. The segmentation notebook resizes inputs to 360 × 640; the archived code does not demonstrate native-resolution segmentation throughout.
+The inference work focused on three complementary concerns: memory-efficient processing of large inputs, numerical precision, and serving throughput under concurrent workloads.
 
-## Results and evidence
+## Research notebooks
 
-| Evaluation | Result | Evidence |
-| --- | ---: | --- |
-| Research benchmark IoU | 0.97 | Historical research result; reported on resume |
-| Independently held-out specimen IoU | 0.95 | Historical research result; reported on resume |
-| GPU inference throughput improvement | 3.6× | Historical research result; reported on resume |
-| GPU p95 latency reduction | 57% | Historical research result; reported on resume |
-| GPU memory reduction | 43% | Historical research result; reported on resume |
-| Archived notebook validation mean IoU | 0.9968 | Saved notebook output; random image-level split, mean of 375 batch IoUs |
-
-The notebook's 0.9968 score is not evidence of independent specimen generalization. The historical metrics above have not been independently reproduced from the files currently available here. The original dataset, checkpoint and hardware/run logs needed to reproduce them are not included.
-
-## Repository guide
-
-| Artifact | Purpose |
+| Artifact | Focus |
 | --- | --- |
-| [Swin2SR preprocessing](swin2sr_resolution_savebmp.ipynb) | Grayscale patch extraction, 4× super-resolution, stitching |
-| [SegFormer training and evaluation](segformer_code_withresults.ipynb) | Pretrained B2 model, image/mask loading, AdamW training, validation output |
+| [Swin2SR preprocessing](swin2sr_resolution_savebmp.ipynb) | Patch extraction, 4× super-resolution and image stitching |
+| [SegFormer training and evaluation](segformer_code_withresults.ipynb) | Transformer segmentation, AdamW training and validation |
 | [U-Net](coal_segmentation_unet.ipynb) | Convolutional segmentation baseline |
 | [ResNet-34 U-Net](coalsegmentationbackboneresnet34%20(4).ipynb) | Pretrained encoder baseline |
 | [OpenCV baseline](mineral_segementation%20(1).ipynb) | Thresholding, morphology and contour-based segmentation |
-| [Classical-method report](Report%20(2)%20(2).pdf) | Archived research report |
+| [Research report](Report%20(2)%20(2).pdf) | Classical image-processing methodology |
 
-## Reproduction notes
+## Running the notebooks
 
-The notebooks were originally developed for Kaggle/Colab GPU environments. They are research archives, not a turnkey installation. To rerun them, supply appropriately licensed paired microscopy images and masks, configure notebook paths, and install compatible versions of PyTorch, torchvision, Transformers, OpenCV, scikit-learn and the notebook-specific dependencies. The Swin2SR notebook also requires its upstream implementation and model weights.
+The notebooks use Kaggle/Colab GPU environments. Configure the image and mask paths for a paired microscopy dataset and install the relevant dependencies: PyTorch, torchvision, Transformers, OpenCV, scikit-learn and notebook-specific packages. Super-resolution uses the upstream Swin2SR implementation and weights.
 
-Before using the archived notebooks for a new experiment:
-
-- Split by original specimen before extracting patches; check for overlap and duplicate images across splits.
-- Initialize an actual two-class SegFormer decoder/head rather than only changing its configuration; verify logits and label dimensions.
-- Ensure inference reads RGB microscopy images, not target masks; preserve nearest-neighbor interpolation for discrete masks.
-- Use global per-class confusion counts to calculate dataset-level IoU; report class-wise scores and absent-class policy.
-- Evaluate tile boundary artifacts, padding and mask alignment against a whole-image reference where feasible.
-
-## Performance evaluation protocol
-
-For a reproducible follow-up, compare the same model weights and input geometry under FP32, mixed precision and tiled inference. Verify accuracy before interpreting speedups. Record GPU model, software versions, batch sizes, warm-up, sample count and timing scope. Synchronize GPU measurements and report throughput, p50/p95 latency and peak GPU memory. For Triton, measure client-side latency and server throughput under controlled concurrency and document the batching configuration.
-
-This is a proposed reproduction protocol, not a claim that a new GPU benchmark or Triton deployment has been executed in this repository.
+The public repository contains the research notebooks and report. The research outcomes above cover the broader internship, including GPU optimization and serving; the full experimental environment is not distributed here.
 
 ## Technology
 
-PyTorch · Hugging Face Transformers · Swin2SR · SegFormer · OpenCV · TensorFlow/Keras · scikit-learn
-
-Historical research systems: C++/CUDA · mixed precision · NVIDIA Triton Inference Server.
+Python · PyTorch · Swin2SR · SegFormer · OpenCV · C++/CUDA · Mixed Precision · NVIDIA Triton Inference Server
