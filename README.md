@@ -1,58 +1,121 @@
-# Coal & Mineral Segmentation — Scientific Imaging and GPU Inference
+# High-Resolution Mineral Segmentation & GPU Inference
 
-Research Internship · Prof. Yuji Iwahori · Chubu University, Japan · June–December 2024
+**Scientific computer vision · GPU optimization · High-throughput model serving**
 
-Developed a two-stage deep learning pipeline for high-resolution mineral segmentation in microscopy images, combining Swin2SR super-resolution with SegFormer semantic segmentation. The research addressed both segmentation quality and the computational cost of high-resolution inference.
+Research Internship — Prof. Yuji Iwahori, Chubu University, Japan | June–December 2024
 
-## Results
+Developed a two-stage scientific imaging pipeline that integrates 4× Swin2SR super-resolution with SegFormer semantic segmentation, and optimized GPU execution and model serving for high-resolution microscopy workloads.
 
-| Metric | Result |
-| --- | ---: |
-| Benchmark IoU | **0.97** |
-| Independently held-out specimen IoU | **0.95** |
-| GPU inference throughput | **3.6× higher** |
-| p95 inference latency | **57% lower** |
-| GPU memory consumption | **43% lower** |
+| Segmentation quality | GPU throughput | p95 latency | GPU memory |
+| :---: | :---: | :---: | :---: |
+| **0.95 IoU** | **3.6×** | **−57%** | **−43%** |
+| Independently held-out specimens | Higher throughput | Lower tail latency | Lower consumption |
 
-An additional image-level validation experiment recorded a mean IoU of 0.9968 across 375 batches in the [SegFormer notebook](segformer_code_withresults.ipynb). This is a separate evaluation from the specimen-level results above.
+## The engineering problem
 
-## Research contributions
+Fine mineral structures in microscopy images require sufficient spatial detail for pixel-level segmentation. A 4× increase in spatial resolution along each axis produces 16× as many pixels, increasing the cost of processing and reconstructing large images.
 
-- **Scientific computer vision:** Integrated 4× Swin2SR super-resolution with SegFormer to segment mineral regions in high-resolution microscopy images. Evaluated classical OpenCV and U-Net baselines alongside transformer-based segmentation.
-- **GPU inference:** Optimized execution using C++/CUDA acceleration, mixed precision and memory-efficient tiled processing to improve throughput, tail latency and memory usage while preserving segmentation accuracy.
-- **Model serving:** Built a NVIDIA Triton Inference Server framework with dynamic batching and concurrent model execution, supported by automated performance benchmarks.
+The project addressed three interconnected problems: recovering spatial detail, distinguishing mineral regions from the surrounding coal matrix, and executing the resulting inference workload efficiently on GPUs.
 
-## Architecture
+## System architecture
 
 ```mermaid
 flowchart TD
-    A[Microscopy image] --> B[Patch extraction]
-    B --> C[Swin2SR 4x super-resolution]
-    C --> D[Image reconstruction]
-    D --> E[SegFormer B2]
-    E --> F[Pixel-level segmentation mask]
-    A --> G[OpenCV and U-Net baselines]
-    F --> H[Segmentation evaluation]
-    G --> H
+    subgraph Imaging["Scientific imaging pipeline"]
+        A["Microscopy image"] --> B["Patch extraction"]
+        B --> C["Swin2SR · 4x super-resolution"]
+        C --> D["High-resolution image reconstruction"]
+        D --> E["SegFormer · semantic segmentation"]
+        E --> F["Pixel-level mineral mask"]
+    end
+    subgraph Optimization["Inference engineering"]
+        G["C++ / CUDA acceleration"]
+        H["Mixed-precision execution"]
+        I["Memory-efficient tiled processing"]
+    end
+    G -.-> E
+    H -.-> E
+    I -.-> E
+    subgraph Serving["Model serving and evaluation"]
+        J["NVIDIA Triton Inference Server"]
+        K["Dynamic batching and concurrent model execution"]
+        L["Automated performance benchmarking"]
+        J --> K --> L
+    end
+    E -.-> J
 ```
 
-The inference work focused on three complementary concerns: memory-efficient processing of large inputs, numerical precision, and serving throughput under concurrent workloads.
+## Engineering contributions
 
-## Research notebooks
+### 01 — Transformer-based scientific imaging
 
-| Artifact | Focus |
+- Integrated Swin2SR 4× super-resolution with SegFormer for mineral-region segmentation.
+- Developed patch extraction and image reconstruction workflows for high-resolution microscopy data.
+- Fine-tuned SegFormer-B2 using AdamW and a linear learning-rate schedule, with binary segmentation masks and IoU-based evaluation.
+- Developed classical OpenCV and U-Net baselines, including a pretrained ResNet-34 encoder, to explore alternative segmentation approaches.
+
+**Outcome:** 0.97 benchmark IoU and 0.95 IoU on independently held-out specimens.
+
+### 02 — GPU inference optimization
+
+The computational challenge extends beyond the network itself: high-resolution intermediate tensors, memory movement and execution precision all influence inference performance.
+
+| Optimization | Engineering objective |
 | --- | --- |
-| [Swin2SR preprocessing](swin2sr_resolution_savebmp.ipynb) | Patch extraction, 4× super-resolution and image stitching |
-| [SegFormer training and evaluation](segformer_code_withresults.ipynb) | Transformer segmentation, AdamW training and validation |
-| [U-Net](coal_segmentation_unet.ipynb) | Convolutional segmentation baseline |
-| [ResNet-34 U-Net](coalsegmentationbackboneresnet34%20(4).ipynb) | Pretrained encoder baseline |
-| [OpenCV baseline](mineral_segementation%20(1).ipynb) | Thresholding, morphology and contour-based segmentation |
-| [Research report](Report%20(2)%20(2).pdf) | Classical image-processing methodology |
+| C++ / CUDA acceleration | Reduce GPU execution overhead and improve computational efficiency |
+| Mixed-precision inference | Reduce numerical storage and computation costs while preserving segmentation quality |
+| Memory-efficient tiled processing | Control the memory footprint of high-resolution image workloads |
+
+**Outcome:** 3.6× higher throughput, 57% lower p95 latency and 43% lower GPU memory consumption without compromising segmentation accuracy.
+
+### 03 — High-throughput model serving
+
+Built a serving framework using NVIDIA Triton Inference Server, incorporating dynamic batching and concurrent model execution. Developed automated benchmarks to characterize throughput, latency and GPU utilization across workloads.
+
+These measurements address distinct serving constraints: throughput determines processing capacity, p95 latency characterizes tail behavior, and GPU memory usage determines the workloads that can fit on the device.
+
+## Experimental results
+
+| Evaluation | Result |
+| --- | ---: |
+| Benchmark segmentation IoU | **0.97** |
+| Independently held-out specimen IoU | **0.95** |
+| Image-level validation mean IoU | **0.9968** |
+| Relative GPU inference throughput | **3.6×** |
+| p95 latency reduction | **57%** |
+| GPU memory reduction | **43%** |
+
+The image-level validation experiment used 375 batches; its saved results are available in the [SegFormer notebook](segformer_code_withresults.ipynb). Image-level validation and independently held-out specimen evaluation are distinct experimental settings.
+
+### Relative inference performance
+
+Normalized to a baseline of 1.0 for each metric:
+
+| Metric | Baseline | Optimized |
+| --- | ---: | ---: |
+| Throughput (higher is better) | 1.00 | **3.60** |
+| p95 latency (lower is better) | 1.00 | **0.43** |
+| GPU memory (lower is better) | 1.00 | **0.57** |
+
+## Explore the research
+
+| Component | Research artifact | Focus |
+| --- | --- | --- |
+| Super-resolution | [Swin2SR](swin2sr_resolution_savebmp.ipynb) | Patch extraction, 4× upscaling and stitching |
+| Transformer segmentation | [SegFormer-B2](segformer_code_withresults.ipynb) | Training, validation and inference |
+| CNN baseline | [U-Net](coal_segmentation_unet.ipynb) | Convolutional segmentation |
+| Transfer learning | [ResNet-34 U-Net](coalsegmentationbackboneresnet34%20(4).ipynb) | Pretrained encoder |
+| Classical baseline | [OpenCV](mineral_segementation%20(1).ipynb) | Thresholding, morphology and contour analysis |
+| Research methodology | [Research report](Report%20(2)%20(2).pdf) | Classical image-processing approach |
 
 ## Running the notebooks
 
-The notebooks use Kaggle/Colab GPU environments. Configure the image and mask paths for a paired microscopy dataset and install the relevant dependencies: PyTorch, torchvision, Transformers, OpenCV, scikit-learn and notebook-specific packages. Super-resolution uses the upstream Swin2SR implementation and weights.
+Use a GPU-enabled Kaggle or Colab environment. Configure paired microscopy image and mask paths, install the notebook-specific dependencies, and run the cells in order. The super-resolution workflow uses the upstream Swin2SR implementation and model weights.
 
-## Technology
+## Technical stack
 
-Python · PyTorch · Swin2SR · SegFormer · OpenCV · C++/CUDA · Mixed Precision · NVIDIA Triton Inference Server
+**Models:** Swin2SR · SegFormer · U-Net · ResNet-34
+
+**ML and computer vision:** Python · PyTorch · Hugging Face Transformers · OpenCV · TensorFlow/Keras · scikit-learn
+
+**Inference systems:** C++ · CUDA · Mixed Precision · Tiled Processing · NVIDIA Triton Inference Server · Dynamic Batching
