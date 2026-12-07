@@ -30,7 +30,7 @@ def preprocess(image):
 
 
 @torch.inference_mode()
-def predict_tiled(model, image, device="cpu", precision="fp32", tile_size=512, halo=64):
+def predict_tiled(model, image, device="cpu", precision="fp32", tile_size=512, halo=64, native_cuda=False):
     """Return CPU class IDs; only one context tile is transferred to the device.
 
     Tile-local attention can differ from whole-image attention.
@@ -66,7 +66,8 @@ def predict_tiled(model, image, device="cpu", precision="fp32", tile_size=512, h
         if not torch.isfinite(logits).all().item():
             raise RuntimeError("Non-finite segmentation logits")
         sy, sx = tile.crop_slices()
-        mask[y0:y1, x0:x1] = logits[0, :, sy, sx].argmax(0).to("cpu", torch.uint8)
+        from mineralvision.kernels import binary_argmax
+        mask[y0:y1, x0:x1] = binary_argmax(logits[0, :, sy, sx], native_cuda).cpu()
     return mask
 
 
@@ -79,11 +80,12 @@ def main():
     p.add_argument("--precision", default="fp32", choices=["fp32", "fp16"])
     p.add_argument("--tile-size", type=int, default=512)
     p.add_argument("--halo", type=int, default=64)
+    p.add_argument("--native-cuda", action="store_true")
     args = p.parse_args()
     model = load_model(args.checkpoint, args.device)
     with Image.open(args.image) as im:
         x = preprocess(im)
-    mask = predict_tiled(model, x, args.device, args.precision, args.tile_size, args.halo)
+    mask = predict_tiled(model, x, args.device, args.precision, args.tile_size, args.halo, native_cuda=args.native_cuda)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(mask.numpy() * 255).save(args.output)
 

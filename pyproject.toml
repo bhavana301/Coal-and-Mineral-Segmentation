@@ -11,11 +11,14 @@ dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
-inference = ["torch>=2.6,<3", "transformers>=4.40,<5", "Pillow>=10"]
+inference = ["torch>=2.6,<3", "transformers>=4.40,<5", "Pillow>=10", "ninja>=1.11"]
 serving = ["onnx>=1.16", "onnxruntime>=1.18", "tritonclient[http]>=2.50"]
 
 [tool.setuptools.packages.find]
 include = ["mineralvision*"]
+
+[tool.setuptools.package-data]
+mineralvision = ["cuda/*.cpp", "cuda/*.cu"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -144,6 +144,25 @@ The inference module transfers one context tile at a time and crops the halo bef
 
 For ONNX export, dynamic batching, concurrent Triton instances and client-side performance measurements, see the [serving guide](serving/README.md).
 
+## End-to-end pipeline and native CUDA
+
+The two-stage command runs Swin2SR reconstruction followed by SegFormer segmentation. Supply local 4× RGB Swin2SR and two-class SegFormer checkpoints in Hugging Face format.
+
+```bash
+python -m pip install -e '.[inference]'
+python -m mineralvision.pipeline checkpoints/swin2sr checkpoints/segformer input.png outputs/mask.png --device cuda --precision fp16
+```
+
+An optional `--native-cuda` flag uses the [C++/CUDA binary mask decoder](mineralvision/cuda/argmax.cu) instead of PyTorch argmax. It requires the CUDA toolkit, nvcc and a compatible C++ compiler. The kernel handles finite FP32 two-class logits and selects class zero on ties. Its build and parity test require GPU hardware.
+
+## Specimen-level evaluation
+
+Use the [evaluation CLI](mineralvision/evaluate.py) with a CSV manifest containing `specimen_id,split,prediction,target`. Assign specimens to disjoint splits before patch extraction. The evaluator rejects specimen IDs shared across splits and reports dataset-level, class-level and per-specimen IoU.
+
+```bash
+python -m mineralvision.evaluate manifest.csv --split test
+```
+
 ## Running the notebooks
 
 Use a GPU-enabled Kaggle or Colab environment. Configure paired microscopy image and mask paths, install the notebook-specific dependencies, and run the cells in order. The super-resolution workflow uses the upstream Swin2SR implementation and model weights.
